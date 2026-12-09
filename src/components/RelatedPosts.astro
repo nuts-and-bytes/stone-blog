@@ -1,0 +1,171 @@
+---
+import type { Language } from '@/i18n/config'
+import { getPostPath } from '@/i18n/path'
+import { getPosts, getPostSlug } from '@/utils/content'
+
+interface Props {
+  currentSlug: string
+  currentTags?: string[]
+  currentCategories?: string | string[]
+  lang: Language
+  limit?: number
+}
+
+const {
+  currentSlug,
+  currentTags = [],
+  currentCategories = [],
+  lang,
+  limit = 4,
+} = Astro.props
+
+const tagSet = new Set(currentTags.map(t => t.toLowerCase()))
+const catList = Array.isArray(currentCategories)
+  ? currentCategories
+  : (currentCategories ? [currentCategories] : [])
+const catSet = new Set(catList.map(c => c.toLowerCase()))
+
+const allPosts = await getPosts(lang)
+const candidates = allPosts.filter(p => getPostSlug(p) !== currentSlug)
+
+const scored = candidates.map((post) => {
+  let score = 0
+  for (const tag of post.data.tags ?? []) {
+    if (tagSet.has(tag.toLowerCase()))
+score += 2
+  }
+  const pCats = Array.isArray(post.data.categories)
+    ? post.data.categories
+    : (post.data.categories ? [post.data.categories] : [])
+  for (const cat of pCats) {
+    if (catSet.has(cat.toLowerCase()))
+score += 3
+  }
+  return { post, score }
+})
+
+scored.sort((a, b) => {
+  if (b.score !== a.score)
+return b.score - a.score
+  return b.post.data.published.valueOf() - a.post.data.published.valueOf()
+})
+
+const related = scored.slice(0, limit).map(item => item.post)
+
+const headingLabel = lang === 'en'
+  ? 'RELATED POSTS'
+  : lang === 'ja'
+    ? 'RELATED · 関連記事'
+    : 'RELATED · 延伸阅读'
+
+function formatIsoDate(date: Date): string {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+---
+
+{related.length > 0 && (
+  <section class="stone-related no-heti mt-12 border-t border-secondary/14 pt-8" aria-label={headingLabel}>
+    <h2 class="stone-related-heading">{headingLabel}</h2>
+    <ul class="stone-related-list no-heti m-0 list-none p-0">
+      {related.map((item) => {
+        const itemSlug = getPostSlug(item)
+        const minutes = item.remarkPluginFrontmatter?.minutes
+        return (
+          <li class="stone-related-row m-0 list-none p-0">
+            <a href={getPostPath(itemSlug, lang)} class="stone-related-link no-heti">
+              <time
+                datetime={item.data.published.toISOString()}
+                class="stone-related-date"
+              >
+                {formatIsoDate(item.data.published)}
+              </time>
+              <span class="stone-related-title">{item.data.title}</span>
+              {minutes
+? (
+                <span class="stone-related-time">{minutes} min</span>
+              )
+: null}
+            </a>
+          </li>
+        )
+      })}
+    </ul>
+  </section>
+)}
+
+<style>
+.stone-related-heading {
+  margin: 0 0 0.9rem !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.08em !important;
+  color: oklch(var(--un-preset-theme-colors-secondary) / 0.62) !important;
+}
+
+.stone-related-row {
+  border-top: 1px solid oklch(var(--un-preset-theme-colors-secondary) / 0.1);
+}
+.stone-related-row:last-child {
+  border-bottom: 1px solid oklch(var(--un-preset-theme-colors-secondary) / 0.1);
+}
+
+.stone-related-link {
+  display: grid;
+  grid-template-columns: 6.4rem 1fr auto;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  padding: 0.8rem 0;
+  text-decoration: none !important;
+  font-weight: 400 !important;
+  color: inherit;
+}
+
+.stone-related-date {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: oklch(var(--un-preset-theme-colors-secondary) / 0.58);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stone-related-title {
+  font-family: var(--stone-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif);
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: oklch(var(--un-preset-theme-colors-primary) / 0.88);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  transition: color 0.16s ease;
+}
+
+.stone-related-link:hover .stone-related-title {
+  color: oklch(var(--un-preset-theme-colors-primary));
+}
+
+.stone-related-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: oklch(var(--un-preset-theme-colors-secondary) / 0.52);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .stone-related-link {
+    grid-template-columns: 1fr auto;
+    gap: 0.2rem 0.75rem;
+    padding: 0.75rem 0;
+  }
+  .stone-related-date {
+    grid-column: 1 / -1;
+    font-size: 11.5px;
+  }
+  .stone-related-title {
+    font-size: 14px;
+  }
+}
+</style>

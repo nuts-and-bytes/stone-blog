@@ -48,6 +48,7 @@ const {
 } = Astro.props
 const { isPost, isNote, isJournal } = getPageInfo(Astro.url.pathname)
 const isArticle = isPost || isNote || isJournal
+const hasArticleRail = Astro.slots.has('rail')
 const fontStyle = themeConfig.global.fontStyle === 'serif' ? 'font-serif' : 'font-sans'
 const MarginBottom = isPost && themeConfig.comment.enabled
   ? 'mb-10' // Post page with comment
@@ -90,13 +91,17 @@ const MarginBottom = isPost && themeConfig.comment.enabled
     ]}
   >
     <aside
-      class="max-lg:contents lg:uno-desktop-rail"
+      class:list={[
+        'max-lg:contents lg:uno-desktop-rail',
+        hasArticleRail && 'lg:stone-rail-article-mode',
+      ]}
       aria-label="Site chrome"
     >
-      <Header />
-      <Navbar />
-      <Button supportedLangs={supportedLangs} />
-      <Footer />
+      <Header compact={hasArticleRail} />
+      {!hasArticleRail && <Navbar />}
+      {hasArticleRail && <slot name="rail" />}
+      <Button supportedLangs={supportedLangs} compact={hasArticleRail} />
+      <Footer compact={hasArticleRail} />
     </aside>
     <div
       class:list={[

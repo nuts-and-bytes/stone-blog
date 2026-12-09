@@ -171,25 +171,25 @@ html.dark .heti pre span {
 }
 
 /* Lists */
-.heti :where(ul, ol) {
+.heti :where(ul:not(.no-heti):not(.no-heti *), ol:not(.no-heti):not(.no-heti *)) {
   --at-apply: 'my-6 pl-2em';
 }
-.heti :where(ul, ol) :where(ul, ol) {
+.heti :where(ul:not(.no-heti):not(.no-heti *), ol:not(.no-heti):not(.no-heti *)) :where(ul:not(.no-heti), ol:not(.no-heti)) {
   --at-apply: 'mb-0.25em mt-0';
 }
-.heti :where(ul) {
+.heti :where(ul:not(.no-heti):not(.no-heti *)) {
   --at-apply: 'list-disc';
 }
-.heti :where(ol) {
+.heti :where(ol:not(.no-heti):not(.no-heti *)) {
   --at-apply: 'list-decimal';
 }
-.heti :where(ul, ol) :where(ul) {
+.heti :where(ul:not(.no-heti):not(.no-heti *), ol:not(.no-heti):not(.no-heti *)) :where(ul:not(.no-heti)) {
   --at-apply: 'list-circle';
 }
-.heti :where(ul, ol) :where(ul, ol) :where(ul) {
+.heti :where(ul:not(.no-heti):not(.no-heti *), ol:not(.no-heti):not(.no-heti *)) :where(ul:not(.no-heti), ol:not(.no-heti)) :where(ul:not(.no-heti)) {
   --at-apply: 'list-square';
 }
-.heti :where(li) {
+.heti :where(li:not(.no-heti):not(.no-heti *)) {
   --at-apply: 'mt-0.25em list-unset';
 }
 .heti :is(h1, h2, h3, h4, h5, h6, ul, ol) + :is(ul, ol) {

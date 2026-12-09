@@ -12,9 +12,10 @@ interface Props {
   currentTag?: string
   lang: Language
   cloudStyle?: boolean
+  variant?: 'list' | 'inline'
 }
 
-const { tags, currentTag = '', lang, cloudStyle = false } = Astro.props
+const { tags, currentTag = '', lang, cloudStyle = false, variant = 'list' } = Astro.props
 
 // Normalize input to TagWithCount
 const normalizedTags: TagWithCount[] = tags.map(tag =>
@@ -40,11 +41,16 @@ const countRange = maxCount - minCount || 1
 // Tier 1 = heaviest, tier 6 = long tail.
 function tierOf(count: number): 1 | 2 | 3 | 4 | 5 | 6 {
   const ratio = (count - minCount) / countRange
-  if (ratio >= 0.85) return 1
-  if (ratio >= 0.55) return 2
-  if (ratio >= 0.32) return 3
-  if (ratio >= 0.16) return 4
-  if (ratio >= 0.05) return 5
+  if (ratio >= 0.85)
+return 1
+  if (ratio >= 0.55)
+return 2
+  if (ratio >= 0.32)
+return 3
+  if (ratio >= 0.16)
+return 4
+  if (ratio >= 0.05)
+return 5
   return 6
 }
 
@@ -55,11 +61,13 @@ function tierOf(count: number): 1 | 2 | 3 | 4 | 5 | 6 {
 // middle row of the rendered cloud — the Wordle "centre = heavy"
 // affordance without needing canvas / spiral packing.
 const cloudTags: TagWithCount[] = (() => {
-  if (!cloudStyle) return normalizedTags
+  if (!cloudStyle)
+return normalizedTags
   const sortedDesc = [...visibleTags].sort((a, b) => b.count - a.count)
   const pyramid: TagWithCount[] = []
   for (let i = 0; i < sortedDesc.length; i++) {
-    if (i % 2 === 0) pyramid.unshift(sortedDesc[i])
+    if (i % 2 === 0)
+pyramid.unshift(sortedDesc[i])
     else pyramid.push(sortedDesc[i])
   }
   return pyramid
@@ -79,8 +87,9 @@ const TIER_CLASS: Record<1 | 2 | 3 | 4 | 5 | 6, string> = {
 }
 ---
 
-{cloudStyle ? (
-  <ul class="list-none p-0 m-0 flex flex-wrap items-baseline justify-center gap-x-4 gap-y-1 py-2 no-heti">
+{cloudStyle
+? (
+  <ul class="no-heti m-0 flex flex-wrap list-none items-baseline justify-center gap-x-4 gap-y-1 p-0 py-2">
     {cloudTags.map(tag => (
       <li class="max-w-full">
         <a
@@ -95,8 +104,28 @@ const TIER_CLASS: Record<1 | 2 | 3 | 4 | 5 | 6, string> = {
       </li>
     ))}
   </ul>
-) : (
-  <ul class="list-none p-0 m-0 no-heti flex flex-col gap-1.5">
+)
+: variant === 'inline'
+? (
+  <ul class="stone-tag-inline no-heti m-0 flex flex-wrap list-none items-center gap-2 p-0">
+    {normalizedTags.map(tag => (
+      <li class="m-0 list-none p-0">
+        <a
+          href={getTagPath(tag.name, lang)}
+          class:list={[
+            'stone-tag-chip no-heti inline-flex items-center gap-1',
+            currentTag === tag.name && 'is-active',
+          ]}
+        >
+          <span class="stone-tag-hash" aria-hidden="true">#</span>
+          <span>{tag.name}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+)
+: (
+  <ul class="no-heti m-0 flex flex-col list-none gap-1.5 p-0">
     {normalizedTags.map(tag => (
       <li>
         <a
@@ -109,7 +138,7 @@ const TIER_CLASS: Record<1 | 2 | 3 | 4 | 5 | 6, string> = {
               : 'c-secondary/85 hover:c-primary',
           ]}
         >
-          <span class="flex-1 min-w-0 text-4 cjk:tracking-wide [overflow-wrap:anywhere]">{tag.name}</span>
+          <span class="[overflow-wrap:anywhere] min-w-0 flex-1 text-4 cjk:tracking-wide">{tag.name}</span>
           <span class="shrink-0 text-3.5 c-secondary/55 tabular-nums">{tag.count}</span>
         </a>
       </li>

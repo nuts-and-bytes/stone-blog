@@ -11,6 +11,7 @@ import { getPageInfo } from '@/utils/page'
 
 interface Props {
   supportedLangs: Language[]
+  compact?: boolean
 }
 
 const {
@@ -18,7 +19,7 @@ const {
   dark: { background: darkMode },
 } = themeConfig.color
 
-const { supportedLangs } = Astro.props
+const { supportedLangs, compact = false } = Astro.props
 const currentPath = Astro.url.pathname
 const { currentLang } = getPageInfo(currentPath)
 
@@ -33,9 +34,9 @@ const nextUrl = supportedLangs.length > 1
 // Determine which icon to show based on current language
 // Show the icon of the NEXT language user will switch to
 const langIconMap: Record<string, typeof LangEnIcon> = {
-  'zh': LangEnIcon,    // zh → en, show "A"
-  'en': LangJaIcon,    // en → ja, show "あ"
-  'ja': LangZhIcon,    // ja → zh, show "汉"
+  zh: LangEnIcon, // zh → en, show "A"
+  en: LangJaIcon, // en → ja, show "あ"
+  ja: LangZhIcon, // ja → zh, show "汉"
 }
 const CurrentLangIcon = langIconMap[currentLang] || LangEnIcon
 ---
@@ -53,7 +54,9 @@ const CurrentLangIcon = langIconMap[currentLang] || LangEnIcon
     // visual stack is Header → Navbar → ... → Button → Footer).
     // `static` resets the mobile `absolute` on desktop. `mb-6` provides
     // breathing room between the icon row and Footer.
-    'lg:(static mt-auto mb-6 right-auto top-auto)',
+    compact
+      ? 'lg:(static mt-4 mb-3 right-auto top-auto)'
+      : 'lg:(static mt-auto mb-6 right-auto top-auto)',
   ]}
 >
   <!--
@@ -65,7 +68,7 @@ const CurrentLangIcon = langIconMap[currentLang] || LangEnIcon
   <!-- Search Button -->
   <button
     id="search-button"
-    class="relative aspect-square w-4 c-secondary active:scale-90 hover:c-primary before:(absolute -inset-3.5 content-empty)"
+    class="relative aspect-square w-4 c-secondary before:(absolute content-empty -inset-3.5) active:scale-90 hover:c-primary"
     aria-label="Search"
   >
     <SearchIcon aria-hidden="true" fill="currentColor" />
@@ -76,7 +79,7 @@ const CurrentLangIcon = langIconMap[currentLang] || LangEnIcon
     <a
       id="language-switcher"
       href={nextUrl}
-      class="relative aspect-square w-4 c-secondary active:scale-90 hover:c-primary before:(absolute -inset-3.5 content-empty)"
+      class="relative aspect-square w-4 c-secondary before:(absolute content-empty -inset-3.5) active:scale-90 hover:c-primary"
       aria-label="Switch website language"
     >
       <CurrentLangIcon
@@ -89,7 +92,7 @@ const CurrentLangIcon = langIconMap[currentLang] || LangEnIcon
   <!-- Theme Toggle -->
   <button
     id="theme-toggle-button"
-    class="relative aspect-square w-4 c-secondary active:scale-90 hover:c-primary before:(absolute -inset-3.5 content-empty)"
+    class="relative aspect-square w-4 c-secondary before:(absolute content-empty -inset-3.5) active:scale-90 hover:c-primary"
     data-light-mode={lightMode}
     data-dark-mode={darkMode}
     aria-label="Switch light/dark theme"

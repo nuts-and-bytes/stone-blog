@@ -3,6 +3,11 @@ import { themeConfig } from '@/config'
 import { ui } from '@/i18n/ui'
 import { getPageInfo } from '@/utils/page'
 
+interface Props {
+  compact?: boolean
+}
+
+const { compact = false } = Astro.props
 const { currentLang, getLocalizedPath, isPost, isNote, isJournal } = getPageInfo(Astro.url.pathname)
 const isArticle = isPost || isNote || isJournal
 const { title, subtitle, i18nTitle } = themeConfig.site
@@ -33,8 +38,8 @@ const SubtitleTag = isArticle ? 'div' : 'h2'
     // active-nav yellow highlight in Navbar. Desktop margin is the
     // intra-rail spacing between Header and Navbar blocks.
     isArticle
-    ? 'mb-16 lg:mb-10.8'
-    : 'mb-20 lg:mb-10.5',
+      ? (compact ? 'mb-16 lg:mb-4' : 'mb-16 lg:mb-10.8')
+      : 'mb-20 lg:mb-10.5',
   ]}
 >
   <TitleTag

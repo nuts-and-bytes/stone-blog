@@ -3,11 +3,11 @@ import type { GetStaticPathsOptions, Page } from 'astro'
 import type { Post } from '@/types'
 import Pagination from '@/components/Pagination.astro'
 import PostList from '@/components/PostList.astro'
-import { POSTS_PER_PAGE, allLocales } from '@/config'
+import { allLocales, POSTS_PER_PAGE } from '@/config'
 import { getLangFromLocale, getLangRouteParam } from '@/i18n/lang'
-import { getLocalizedPath } from '@/i18n/path'
+import { getCategoryPath, getLocalizedPath } from '@/i18n/path'
 import Layout from '@/layouts/Layout.astro'
-import { getPosts } from '@/utils/content'
+import { getPosts, getUserCategoriesWithCounts } from '@/utils/content'
 
 export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
   const results = []
@@ -33,11 +33,36 @@ const currentLang = getLangFromLocale(Astro.currentLocale)
 
 // Base URL for pagination (root path for the language)
 const baseUrl = getLocalizedPath('/', currentLang)
+const categories = (await getUserCategoriesWithCounts(currentLang)).slice(0, 5)
+const allLabel = currentLang === 'en' ? 'ALL' : currentLang === 'ja' ? 'すべて' : '全部'
 ---
 
 <Layout>
   <section class="mb-7.5">
     <div class="uno-decorative-line" />
+    {categories.length > 0 && (
+      <nav
+        aria-label={currentLang === 'en' ? 'Quick categories' : currentLang === 'ja' ? 'カテゴリー絞り込み' : '分类快筛'}
+        class="mb-7.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-secondary/12 pb-3 text-3.2 tracking-wider font-mono lg:mb-9"
+      >
+        <a
+          href={baseUrl}
+          aria-current="page"
+          class="highlight-static c-primary font-semibold after:bottom-0.1em"
+        >
+          {allLabel}
+        </a>
+        {categories.map(cat => (
+          <a
+            href={getCategoryPath(cat.name, currentLang)}
+            class="c-secondary/75 transition-colors hover:c-primary"
+          >
+            <span>{cat.name}</span>
+            <span class="ml-1 text-2.8 c-secondary/45 tabular-nums">{cat.count}</span>
+          </a>
+        ))}
+      </nav>
+    )}
     <PostList posts={page.data} lang={currentLang} />
     <Pagination
       currentPage={page.currentPage}

@@ -1,0 +1,642 @@
+---
+import type { MarkdownHeading } from 'astro'
+import type { Language } from '@/i18n/config'
+import { getLocalizedPath } from '@/i18n/path'
+
+interface Props {
+  title: string
+  headings: MarkdownHeading[]
+  minutes?: number
+  lang: Language
+  showToc?: boolean
+}
+
+interface TreeNode {
+  heading: MarkdownHeading
+  children: MarkdownHeading[]
+}
+
+const {
+  title,
+  headings = [],
+  minutes = 0,
+  lang,
+  showToc = true,
+} = Astro.props
+
+// Build a clean two-level accordion tree (top-level headings + immediate subheadings)
+const eligibleHeadings = showToc
+  ? headings.filter(h => h.depth >= 1 && h.depth <= 4)
+  : []
+
+const minDepth = eligibleHeadings.reduce((min, h) => Math.min(min, h.depth), 7)
+
+const tree: TreeNode[] = []
+for (const h of eligibleHeadings) {
+  if (h.depth === minDepth || tree.length === 0) {
+    tree.push({ heading: h, children: [] })
+  }
+  else if (h.depth === minDepth + 1) {
+    tree[tree.length - 1].children.push(h)
+  }
+}
+
+const labels = {
+  zh: {
+    tree: 'TREE · 目录',
+    share: 'ACTIONS',
+    copyUrl: '复制链接',
+    copiedUrl: '已复制链接',
+    copyMd: '复制 Markdown',
+    copiedMd: '已复制 Markdown',
+    backTop: '回到顶部',
+    minRead: minutes > 0 ? `${minutes} MIN READ` : '',
+    done: '完',
+    navPosts: '文章',
+    navCategories: '分类',
+    navTags: '标签',
+    navAbout: '关于',
+  },
+  en: {
+    tree: 'TREE',
+    share: 'SHARE',
+    copyUrl: 'Copy URL',
+    copiedUrl: 'Copied',
+    copyMd: 'Copy markdown',
+    copiedMd: 'Copied',
+    backTop: 'Back to top',
+    minRead: minutes > 0 ? `${minutes} MIN READ` : '',
+    done: 'FIN',
+    navPosts: 'Posts',
+    navCategories: 'Categories',
+    navTags: 'Tags',
+    navAbout: 'About',
+  },
+  ja: {
+    tree: 'TREE · 目次',
+    share: 'ACTIONS',
+    copyUrl: 'URL をコピー',
+    copiedUrl: 'コピー済み',
+    copyMd: 'Markdown をコピー',
+    copiedMd: 'コピー済み',
+    backTop: '先頭へ戻る',
+    minRead: minutes > 0 ? `${minutes} MIN READ` : '',
+    done: '完',
+    navPosts: '記事',
+    navCategories: '分類',
+    navTags: 'タグ',
+    navAbout: '概要',
+  },
+}
+
+const t = labels[lang as keyof typeof labels] ?? labels.zh
+
+const quickNav = [
+  { href: getLocalizedPath('/', lang), label: t.navPosts },
+  { href: getLocalizedPath('/categories/', lang), label: t.navCategories },
+  { href: getLocalizedPath('/tags/', lang), label: t.navTags },
+  { href: getLocalizedPath('/about/', lang), label: t.navAbout },
+]
+---
+
+<div
+  id="toc-container"
+  class="stone-article-rail hidden lg:(min-h-0 flex flex-1 flex-col)"
+  data-copy-url-label={t.copyUrl}
+  data-copied-url-label={t.copiedUrl}
+  data-copy-md-label={t.copyMd}
+  data-copied-md-label={t.copiedMd}
+>
+  {/* Compact site quick links so readers can still jump across sections */}
+  <nav aria-label="Article quick navigation" class="stone-rail-quicknav mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-3 font-navbar">
+    {quickNav.map((item, idx) => (
+      <>
+        <a href={item.href} class="c-secondary/75 transition-colors hover:c-primary">{item.label}</a>
+        {idx < quickNav.length - 1 && (
+          <span class="select-none c-secondary/30" aria-hidden="true">/</span>
+        )}
+      </>
+    ))}
+  </nav>
+
+  {/* Article title reveals smoothly once the reader scrolls past H1 */}
+  <div id="stone-rail-title" class="stone-rail-title" aria-hidden="true">
+    <p class="stone-rail-title-text">{title}</p>
+  </div>
+
+  {/* Collapsible Tree TOC */}
+  {tree.length > 0 && (
+    <section class="stone-rail-tree min-h-0 flex flex-1 flex-col" aria-label="Table of Contents">
+      <div class="stone-rail-label">{t.tree}</div>
+      <nav id="stone-tree-nav" class="stone-tree-scroll min-h-0 flex-1 overflow-y-auto scrollbar-hidden">
+        <ul id="toc-links-list" class="stone-tree-list m-0 list-none p-0">
+          {tree.map((node, index) => (
+            <li
+              class:list={['stone-tree-group', index === 0 && 'is-expanded']}
+              data-group-slug={node.heading.slug}
+            >
+              <a
+                href={`#${node.heading.slug}`}
+                class="stone-tree-link stone-tree-parent"
+                data-toc-slug={node.heading.slug}
+              >
+                <span class="stone-tree-glyph" aria-hidden="true">└</span>
+                <span class="stone-tree-text">{node.heading.text}</span>
+              </a>
+              {node.children.length > 0 && (
+                <div class="stone-tree-children-wrap">
+                  <ul class="stone-tree-children m-0 list-none p-0">
+                    {node.children.map(child => (
+                      <li>
+                        <a
+                          href={`#${child.slug}`}
+                          class="stone-tree-link stone-tree-child"
+                          data-toc-slug={child.slug}
+                          data-parent-slug={node.heading.slug}
+                        >
+                          <span class="stone-tree-glyph" aria-hidden="true">└</span>
+                          <span class="stone-tree-text">{child.text}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </section>
+  )}
+
+  {/* ASCII stippled reading progress bar + 100% pebble easter egg */}
+  <div class="stone-rail-progress mt-4 border-t border-secondary/12 pt-3">
+    <div class="flex items-center gap-2 text-2.8 leading-none font-mono">
+      <div class="stone-progress-track" aria-hidden="true">
+        <div id="stone-progress-fill" class="stone-progress-fill" />
+      </div>
+      <span id="stone-progress-pct" class="c-secondary/75 tabular-nums">00%</span>
+      <span id="stone-progress-done" class="stone-progress-done" aria-hidden="true" title={t.done}>
+        <svg class="inline-block h-3 w-3 align--0.15em" viewBox="0 0 108 108" fill="currentColor">
+          <path d="M17 76C9 68 12 54 21 40C31 24 44 12 58 12C72 12 85 23 89 35C91 41 89 44 83 47L23 74Z" />
+          <path d="M23 76L87 53C91 51 93 54 94 60C100 85 83 94 56 94C35 94 23 88 17 80Z" />
+        </svg>
+        <span>{t.done}</span>
+      </span>
+    </div>
+    {t.minRead && (
+      <div class="mt-1.5 text-2.6 c-secondary/55 tracking-0.06em font-mono">
+        {t.minRead}
+      </div>
+    )}
+  </div>
+
+  {/* Quick Actions: Copy URL, Copy Markdown, Back to top */}
+  <div class="stone-rail-actions mt-4 border-t border-secondary/12 pt-3">
+    <div class="stone-rail-label">{t.share}</div>
+    <ul class="m-0 flex flex-col list-none gap-1 p-0">
+      <li>
+        <button type="button" class="stone-rail-action-btn" data-rail-action="copy-url">
+          <span class="stone-tree-glyph" aria-hidden="true">└</span>
+          <span class="stone-rail-action-label">{t.copyUrl}</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="stone-rail-action-btn" data-rail-action="copy-markdown">
+          <span class="stone-tree-glyph" aria-hidden="true">└</span>
+          <span class="stone-rail-action-label">{t.copyMd}</span>
+        </button>
+      </li>
+      <li id="stone-rail-top-item" class="stone-rail-top-item">
+        <button type="button" class="stone-rail-action-btn" data-rail-action="scroll-top">
+          <span class="stone-tree-glyph" aria-hidden="true">└</span>
+          <span class="stone-rail-action-label">{t.backTop}</span>
+        </button>
+      </li>
+    </ul>
+  </div>
+</div>
+
+{/* Subtle 2px top reading progress bar for narrow / split-screen / mobile viewports (<1024px) */}
+<div class="stone-top-progress lg:hidden" aria-hidden="true">
+  <div id="stone-top-progress-fill" class="stone-top-progress-fill" />
+</div>
+
+<style>
+.stone-rail-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: oklch(var(--un-preset-theme-colors-secondary) / 0.55);
+  margin-bottom: 0.45rem;
+  user-select: none;
+}
+
+.stone-rail-title {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  margin-bottom: 0;
+  transform: translateY(-4px);
+  flex-shrink: 0;
+  transition: opacity 0.22s ease, max-height 0.24s ease, margin-bottom 0.22s ease, transform 0.22s ease;
+}
+.stone-rail-title.is-visible {
+  max-height: 3.6rem;
+  opacity: 1;
+  margin-bottom: 0.75rem;
+  transform: translateY(0);
+}
+.stone-rail-title-text {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: oklch(var(--un-preset-theme-colors-primary));
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.stone-tree-scroll {
+  padding-right: 4px;
+  padding-bottom: 8px;
+}
+
+.stone-tree-group + .stone-tree-group {
+  margin-top: 0.22rem;
+}
+
+.stone-tree-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+  color: oklch(var(--un-preset-theme-colors-secondary) / 0.78);
+  text-decoration: none;
+  padding: 2px 0;
+  transition: color 0.15s ease;
+}
+
+.stone-tree-link:hover,
+.stone-tree-link.is-active {
+  color: oklch(var(--un-preset-theme-colors-primary));
+}
+
+.stone-tree-link.is-active .stone-tree-text {
+  font-weight: 600;
+}
+
+.stone-tree-glyph {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: oklch(var(--un-preset-theme-colors-secondary) / 0.36);
+  flex-shrink: 0;
+  line-height: 1.5;
+  user-select: none;
+}
+
+.stone-tree-link.is-active .stone-tree-glyph {
+  color: oklch(var(--un-preset-theme-colors-primary) / 0.72);
+}
+
+.stone-tree-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stone-tree-children-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.24s ease, opacity 0.2s ease;
+}
+.stone-tree-group.is-expanded .stone-tree-children-wrap {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.stone-tree-children {
+  overflow: hidden;
+  padding-left: 0.85rem;
+}
+.stone-tree-child {
+  font-size: 11.5px;
+  color: oklch(var(--un-preset-theme-colors-secondary) / 0.65);
+}
+
+.stone-progress-track {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 112px;
+  height: 10px;
+  overflow: hidden;
+  background-image: radial-gradient(
+    oklch(var(--un-preset-theme-colors-secondary) / 0.34) 1px,
+    transparent 1px
+  );
+  background-size: 4px 4px;
+}
+
+.stone-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background-image: repeating-conic-gradient(
+    oklch(var(--un-preset-theme-colors-primary) / 0.84) 0% 25%,
+    transparent 0% 50%
+  );
+  background-size: 4px 4px;
+  will-change: width;
+}
+
+.stone-top-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 60;
+  pointer-events: none;
+  background: oklch(var(--un-preset-theme-colors-secondary) / 0.08);
+}
+
+.stone-top-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: oklch(var(--un-preset-theme-colors-primary) / 0.72);
+  will-change: width;
+}
+
+.stone-progress-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  font-size: 10.5px;
+  color: oklch(var(--un-preset-theme-colors-primary));
+  opacity: 0;
+  transform: translateY(2px) scale(0.92);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+.stone-progress-done.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.stone-rail-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, -apple-system, 'PingFang SC', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: oklch(var(--un-preset-theme-colors-secondary) / 0.78);
+  transition: color 0.15s ease;
+}
+.stone-rail-action-btn:hover {
+  color: oklch(var(--un-preset-theme-colors-primary));
+}
+.stone-rail-action-btn.is-done {
+  color: oklch(var(--un-preset-theme-colors-primary));
+}
+
+.stone-rail-top-item {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: opacity 0.2s ease, max-height 0.2s ease;
+}
+.stone-rail-top-item.is-visible {
+  max-height: 2rem;
+  opacity: 1;
+}
+</style>
+
+<script>
+let railCleanup: (() => void) | null = null
+
+function getRawMarkdownPayload(): string | null {
+  const scriptEl = document.getElementById('stone-raw-markdown')
+  if (!scriptEl?.textContent)
+    return null
+  try {
+    const parsed = JSON.parse(scriptEl.textContent)
+    return typeof parsed === 'string' ? parsed : null
+  }
+  catch {
+    return null
+  }
+}
+
+async function copyTextWithFeedback(
+  button: HTMLElement,
+  text: string,
+  doneText: string,
+  defaultText: string,
+) {
+  const labelEl = button.querySelector('.stone-rail-action-label') ?? button
+  try {
+    await navigator.clipboard.writeText(text)
+    button.classList.add('is-done')
+    labelEl.textContent = doneText
+    window.setTimeout(() => {
+      button.classList.remove('is-done')
+      labelEl.textContent = defaultText
+    }, 1600)
+  }
+  catch (err) {
+    console.error('[ArticleRail] Copy failed:', err)
+  }
+}
+
+function setupArticleRail() {
+  railCleanup?.()
+  railCleanup = null
+
+  const rail = document.getElementById('toc-container')
+  const content = document.getElementById('post-content')
+  if (!rail || !content)
+    return
+
+  const titleEl = document.getElementById('stone-rail-title')
+  const h1 = document.querySelector('h1.post-title')
+  const fillEl = document.getElementById('stone-progress-fill')
+  const topFillEl = document.getElementById('stone-top-progress-fill')
+  const pctEl = document.getElementById('stone-progress-pct')
+  const doneEl = document.getElementById('stone-progress-done')
+  const topItem = document.getElementById('stone-rail-top-item')
+  const treeNav = document.getElementById('stone-tree-nav')
+
+  const links = Array.from(rail.querySelectorAll<HTMLAnchorElement>('a[data-toc-slug]'))
+  const groups = Array.from(rail.querySelectorAll<HTMLElement>('.stone-tree-group'))
+  const headingEls = links
+    .map((link) => {
+      const slug = link.dataset.tocSlug
+      const target = slug ? document.getElementById(slug) : null
+      return target ? { slug: slug!, link, target } : null
+    })
+    .filter((item): item is { slug: string, link: HTMLAnchorElement, target: HTMLElement } => Boolean(item))
+
+  let ticking = false
+  let lastActiveSlug = ''
+
+  function updateRailState() {
+    ticking = false
+    const scrollY = window.scrollY || document.documentElement.scrollTop || 0
+    const vh = window.innerHeight
+
+    // 1. Reveal sticky title after scrolling past H1
+    if (titleEl && h1) {
+      const h1Bottom = h1.getBoundingClientRect().bottom
+      titleEl.classList.toggle('is-visible', h1Bottom < 48)
+    }
+
+    // 2. Back-to-top visibility
+    if (topItem) {
+      topItem.classList.toggle('is-visible', scrollY > 420)
+    }
+
+    // 3. Smooth pixel-accurate reading progress starting immediately from scrollY = 0
+    // Ends at the bottom of the article body (before related posts) or document bottom.
+    const endMarker = document.querySelector<HTMLElement>('.stone-end-mark')
+    const endY = endMarker
+      ? (scrollY + endMarker.getBoundingClientRect().bottom)
+      : (scrollY + content!.getBoundingClientRect().bottom)
+    const maxDocScroll = Math.max(document.documentElement.scrollHeight - vh, 1)
+    const targetScroll = Math.max(Math.min(endY - vh * 0.78, maxDocScroll), 1)
+    const progress = Math.max(0, Math.min(1, scrollY / targetScroll))
+    const pctFloat = progress * 100
+    const pct = Math.round(pctFloat)
+
+    if (fillEl) {
+      fillEl.style.width = `${pctFloat.toFixed(2)}%`
+    }
+    if (topFillEl) {
+      topFillEl.style.width = `${pctFloat.toFixed(2)}%`
+    }
+    if (pctEl) {
+      pctEl.textContent = `${String(pct).padStart(2, '0')}%`
+    }
+    if (doneEl) {
+      doneEl.classList.toggle('is-visible', pct >= 98)
+    }
+
+    // 4. Active heading & accordion tree expansion
+    if (headingEls.length > 0) {
+      const threshold = 132
+      let active = headingEls[0]
+      for (const item of headingEls) {
+        if (item.target.getBoundingClientRect().top <= threshold) {
+          active = item
+        }
+        else {
+          break
+        }
+      }
+
+      if (active.slug !== lastActiveSlug) {
+        lastActiveSlug = active.slug
+        const activeParentSlug = active.link.dataset.parentSlug || active.slug
+
+        for (const link of links) {
+          const isCurrent = link.dataset.tocSlug === active.slug
+          const isActiveParent = link.dataset.tocSlug === activeParentSlug && !link.dataset.parentSlug
+          link.classList.toggle('is-active', isCurrent || isActiveParent)
+        }
+
+        for (const group of groups) {
+          group.classList.toggle('is-expanded', group.dataset.groupSlug === activeParentSlug)
+        }
+
+        if (treeNav && window.matchMedia('(min-width: 1024px)').matches) {
+          active.link.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+        }
+      }
+    }
+  }
+
+  function onScroll() {
+    if (!ticking) {
+      ticking = true
+      window.requestAnimationFrame(updateRailState)
+    }
+  }
+
+  function onClick(event: MouseEvent) {
+    if (!(event.target instanceof Element))
+      return
+    const btn = event.target.closest<HTMLElement>('[data-rail-action]')
+    if (!btn)
+      return
+
+    const action = btn.dataset.railAction
+    if (action === 'copy-url') {
+      copyTextWithFeedback(
+        btn,
+        window.location.href,
+        rail?.dataset.copiedUrlLabel || 'Copied',
+        rail?.dataset.copyUrlLabel || 'Copy URL',
+      )
+    }
+    else if (action === 'copy-markdown') {
+      const md = getRawMarkdownPayload()
+      if (md) {
+        copyTextWithFeedback(
+          btn,
+          md,
+          rail?.dataset.copiedMdLabel || 'Copied',
+          rail?.dataset.copyMdLabel || 'Copy markdown',
+        )
+      }
+    }
+    else if (action === 'scroll-top') {
+      window.scrollTo({ top: 0, behavior: document.documentElement.classList.contains('reduce-motion') ? 'auto' : 'smooth' })
+    }
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true })
+  document.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll, { passive: true })
+  window.addEventListener('load', onScroll, { passive: true })
+  document.addEventListener('click', onClick)
+
+  let resizeObserver: ResizeObserver | null = null
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(onScroll)
+    resizeObserver.observe(content)
+  }
+
+  updateRailState()
+
+  railCleanup = () => {
+    window.removeEventListener('scroll', onScroll)
+    document.removeEventListener('scroll', onScroll)
+    window.removeEventListener('resize', onScroll)
+    window.removeEventListener('load', onScroll)
+    document.removeEventListener('click', onClick)
+    resizeObserver?.disconnect()
+  }
+}
+
+if (document.readyState !== 'loading') {
+  setupArticleRail()
+}
+document.addEventListener('astro:page-load', setupArticleRail)
+document.addEventListener('astro:after-swap', setupArticleRail)
+window.addEventListener('pageshow', setupArticleRail)
+document.addEventListener('astro:before-swap', () => {
+  railCleanup?.()
+  railCleanup = null
+})
+</script>

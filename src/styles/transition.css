@@ -40,7 +40,7 @@ html[data-theme-changing] [data-disable-theme-toggle-transition] {
 }
 
 @media (max-width: 1535px) {
-  #toc-container {
+  #toc-container:not(.stone-article-rail) {
     opacity: 0;
     animation: fadeInUp 0.5s cubic-bezier(0.165, 0.84, 0.44, 1) forwards;
     animation-delay: 0.1s;

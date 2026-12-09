@@ -4,8 +4,8 @@ import type { Post } from '@/types'
 import PinIcon from '@/assets/icons/pin-icon.svg'
 import PostDate from '@/components/PostDate.astro'
 import { getPostPath } from '@/i18n/path'
-import { getPostDescription } from '@/utils/description'
 import { getPostSlug } from '@/utils/content'
+import { getPostDescription } from '@/utils/description'
 import { isHomePage } from '@/utils/page'
 
 export interface Props {
@@ -18,7 +18,7 @@ const { posts, lang, pinned = false } = Astro.props
 const isHome = isHomePage(Astro.url.pathname)
 ---
 
-<ul>
+<ul class="stone-post-list">
   {posts.map((post) => {
     const slug = getPostSlug(post)
 
@@ -35,7 +35,7 @@ const isHome = isHomePage(Astro.url.pathname)
             so long mixed-script titles (e.g. CJK + English "Prompt Cache")
             wrap inside the mobile content column instead of overflowing
             the right edge at 320-375px. */}
-        <h3 class="inline transition-colors hover:c-primary [overflow-wrap:anywhere] [word-break:break-word]">
+        <h3 class="[overflow-wrap:anywhere] [word-break:break-word] inline transition-colors hover:c-primary">
           <a
             class:list={[
               'cjk:tracking-wide [overflow-wrap:anywhere] [word-break:break-word]',

@@ -10,26 +10,119 @@
 .stone-article #post-content p { margin-bottom: 1.3em; text-align: left; }
 .stone-article #post-content h2 { margin: 3rem 0 1.1rem; font: 500 1.55rem/1.5 var(--stone-reading); letter-spacing: .02em; }
 .stone-article #post-content h3 { margin: 2rem 0 .8rem; font-size: 1.25rem; }
-.stone-article #post-content li { margin: .65em 0; }
-.stone-article #post-content ul, .stone-article #post-content ol { padding-left: 1.4em; }
-.stone-article #post-content img { margin: 2rem auto 1rem; border-radius: 4px; }
+.stone-article #post-content li:not(.no-heti):not(.no-heti *) { margin: .65em 0; }
+.stone-article #post-content ul:not(.no-heti), .stone-article #post-content ol:not(.no-heti) { padding-left: 1.4em; }
+.stone-article #post-content ul.no-heti { list-style: none; padding-left: 0; margin: 0; }
+.stone-article #post-content .stone-tag-inline { margin-top: .25rem; }
+.stone-article #post-content .stone-tag-chip {
+  font: 12.5px/1.4 var(--stone-ui);
+  letter-spacing: .01em;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  border-radius: 2px;
+  color: color-mix(in srgb, currentColor 76%, transparent);
+  text-decoration: none;
+  transition: border-color .18s ease, color .18s ease, background-color .18s ease;
+}
+.stone-article #post-content .stone-tag-chip:hover,
+.stone-article #post-content .stone-tag-chip.is-active {
+  color: oklch(var(--un-preset-theme-colors-primary));
+  border-color: color-mix(in srgb, currentColor 32%, transparent);
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+.stone-article #post-content .stone-tag-hash {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  opacity: .48;
+}
+.stone-article #post-content img { margin: 2rem auto 1rem; border-radius: 2px; }
+.stone-article #post-content figure.stone-figure {
+  margin: 2rem 0 2.25rem;
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, currentColor 2.2%, transparent);
+  overflow: hidden;
+}
+.stone-article #post-content figure.stone-figure .stone-figure-media {
+  padding: 14px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: color-mix(in srgb, currentColor 1.5%, transparent);
+}
+.stone-article #post-content figure.stone-figure img {
+  margin: 0 auto;
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 1px;
+}
+.stone-article #post-content figure.stone-figure-lineart {
+  background: oklch(var(--un-preset-theme-colors-background));
+}
+.stone-article #post-content figure.stone-figure-lineart .stone-figure-media {
+  background: oklch(var(--un-preset-theme-colors-background));
+  padding: 18px 20px;
+}
+.stone-article #post-content img[data-illustration="lineart"] {
+  mix-blend-mode: multiply;
+}
+html.dark .stone-article #post-content img[data-illustration="lineart"] {
+  filter: invert(0.91) hue-rotate(180deg) contrast(1.04);
+  mix-blend-mode: screen;
+}
+html.dark .zoom-img[data-illustration="lineart"] {
+  filter: invert(0.91) hue-rotate(180deg) contrast(1.04);
+}
+.stone-article #post-content figure.stone-figure figcaption {
+  margin: 0;
+  padding: 12px 16px;
+  border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  align-items: baseline;
+  text-align: left;
+  font: 13.5px/1.65 var(--stone-ui);
+  letter-spacing: .01em;
+  color: color-mix(in srgb, currentColor 68%, transparent);
+}
+.stone-article #post-content figure.stone-figure .stone-fig-num {
+  font: 500 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .08em;
+  color: color-mix(in srgb, currentColor 58%, transparent);
+  white-space: nowrap;
+}
+.stone-article #post-content figure.stone-figure .stone-fig-text {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .stone-article #post-content figure.stone-figure .stone-figure-media {
+    padding: 10px;
+  }
+  .stone-article #post-content figure.stone-figure figcaption {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+}
 .stone-article #post-content table { display: table; width: 100%; table-layout: fixed; margin: 1.8rem 0 2.4rem; border-collapse: collapse; font: 15px/1.75 var(--stone-ui); letter-spacing: 0; }
 .stone-article #post-content th, .stone-article #post-content td { padding: 14px 16px; text-align: left; vertical-align: top; overflow-wrap: anywhere; border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
 .stone-article #post-content th { background: color-mix(in srgb, currentColor 5%, transparent); font-weight: 600; }
 .stone-article #post-content th:first-child, .stone-article #post-content td:first-child { width: 29%; font-weight: 500; }
 .stone-article #post-content tbody tr:last-child td { border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
 .stone-article code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0; }
-.stone-article .code-block-wrapper { margin: 1.6rem 0 2rem; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 10px; overflow: hidden; background: color-mix(in srgb, currentColor 3%, transparent); }
-.stone-article .code-toolbar { min-height: 52px; display: flex; align-items: center; padding: 0 120px 0 18px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); font: 500 13px/1.5 var(--stone-ui); letter-spacing: 0; }
-.stone-article .code-copy-button { opacity: 1; position: absolute; top: 4px; right: 6px; width: auto; min-width: 100px; height: 44px; aspect-ratio: auto; display: flex; gap: 6px; padding: 0 10px; border: 0; border-radius: 5px; z-index: 1; font: 13px/1.4 var(--stone-ui); background: transparent; }
-.stone-article .code-copy-button:hover { background: color-mix(in srgb, currentColor 7%, transparent); }
+.stone-article .code-block-wrapper { margin: 1.6rem 0 2rem; border: 1px solid color-mix(in srgb, currentColor 13%, transparent); border-radius: 3px; overflow: hidden; background: color-mix(in srgb, currentColor 2.8%, transparent); }
+.stone-article .code-toolbar { min-height: 44px; display: flex; align-items: center; padding: 0 116px 0 16px; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); background: color-mix(in srgb, currentColor 2%, transparent); font: 500 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .06em; color: color-mix(in srgb, currentColor 72%, transparent); }
+.stone-article .code-copy-button { opacity: 1; position: absolute; top: 0; right: 4px; width: auto; min-width: 92px; height: 44px; aspect-ratio: auto; display: flex; gap: 6px; padding: 0 10px; border: 0; border-radius: 2px; z-index: 1; font: 12px/1.4 var(--stone-ui); background: transparent; color: color-mix(in srgb, currentColor 72%, transparent); }
+.stone-article .code-copy-button:hover { color: oklch(var(--un-preset-theme-colors-primary)); background: color-mix(in srgb, currentColor 5%, transparent); }
 .stone-article .code-copy-button:focus-visible, .stone-article summary:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .stone-article .code-copy-button svg { width: 16px; height: 16px; }
 .stone-article .code-copy-button .icon-check { display: none; }
 .stone-article .code-copy-button.copied .icon-copy { display: none; }
 .stone-article .code-copy-button.copied .icon-check { display: block; opacity: 1; }
 .stone-article .code-block-wrapper pre { margin: 0; padding: 20px; border: 0; border-radius: 0; font-size: 14px; line-height: 1.8; background: transparent !important; }
-.stone-article .command-block pre, .stone-article .prompt-block pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
+.stone-article .command-block pre, .stone-article .prompt-block pre, .stone-article .text-block pre, .stone-article .code-block-wrapper pre[data-language="text"], .stone-article .code-block-wrapper pre[data-language="plaintext"] { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
 .stone-article .code-block-wrapper code .line { padding-left: 0; }
 .stone-article .code-block-wrapper code .line::before { display: none; }
 .stone-article .prompt-block pre, .stone-article .prompt-block code { font: 16px/1.85 var(--stone-ui); letter-spacing: 0; }
@@ -45,7 +138,7 @@
   .stone-article .code-block-wrapper pre { padding: 16px; font-size: 13px; }
   .stone-article .prompt-block pre, .stone-article .prompt-block code { font-size: 15px; }
 }
-.stone-article .prompt-block code, .stone-article .command-block code { word-break: normal; overflow-wrap: anywhere; white-space: pre-wrap; }
+.stone-article .prompt-block code, .stone-article .command-block code, .stone-article .text-block code, .stone-article .code-block-wrapper pre[data-language="text"] code, .stone-article .code-block-wrapper pre[data-language="plaintext"] code { word-break: normal; overflow-wrap: anywhere; white-space: pre-wrap; }
 .stone-article .code-copy-button.copied, html.dark .stone-article .code-copy-button.copied { color: inherit; background: color-mix(in srgb, currentColor 9%, transparent); }
 .stone-article #post-content :not(pre) > code { word-break: normal; overflow-wrap: anywhere; }
 
@@ -64,4 +157,105 @@
 }
 html.dark :is(.wait-what-animation, .xiao-orange-animation) iframe {
   color-scheme: dark;
+}
+
+/* Mobile collapsible TOC & copy-markdown chip */
+.stone-article .stone-mobile-md-btn {
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 2px;
+  background: transparent;
+  color: color-mix(in srgb, currentColor 72%, transparent);
+  font: 11.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, var(--stone-ui);
+  cursor: pointer;
+  transition: color .15s ease, border-color .15s ease;
+}
+.stone-article .stone-mobile-md-btn:hover,
+.stone-article .stone-mobile-md-btn.is-done {
+  color: oklch(var(--un-preset-theme-colors-primary));
+  border-color: color-mix(in srgb, currentColor 32%, transparent);
+}
+
+.stone-article .stone-mobile-toc {
+  margin: 0 0 1.8rem;
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, currentColor 2.2%, transparent);
+}
+.stone-article .stone-mobile-toc-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: 0;
+  padding: 11px 14px;
+  font: 500 13px/1.4 var(--stone-ui);
+  letter-spacing: .02em;
+  color: oklch(var(--un-preset-theme-colors-primary));
+}
+.stone-article .stone-mobile-toc-summary::before {
+  display: none;
+}
+.stone-article .stone-mobile-toc-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: color-mix(in srgb, currentColor 52%, transparent);
+}
+.stone-article .stone-mobile-toc-nav {
+  border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  padding: 10px 14px 12px;
+  max-height: 15rem;
+  overflow-y: auto;
+}
+.stone-article .stone-mobile-toc-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 3px 0;
+  font: 13px/1.55 var(--stone-ui);
+  color: color-mix(in srgb, currentColor 78%, transparent);
+  text-decoration: none;
+}
+.stone-article .stone-mobile-toc-link:hover {
+  color: oklch(var(--un-preset-theme-colors-primary));
+}
+.stone-article .stone-mobile-toc-glyph {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  opacity: .42;
+}
+
+/* End-of-article quiet pebble colophon */
+.stone-article #post-content .stone-end-mark {
+  margin-top: 3.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  color: color-mix(in srgb, currentColor 32%, transparent);
+  user-select: none;
+}
+.stone-article #post-content .stone-end-dots {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  letter-spacing: 0.25em;
+}
+.stone-article #post-content .stone-end-pebble {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: color-mix(in srgb, currentColor 65%, transparent);
+  cursor: pointer;
+  transition: transform .22s ease, color .18s ease, border-color .18s ease;
+}
+.stone-article #post-content .stone-end-pebble:hover {
+  color: oklch(var(--un-preset-theme-colors-primary));
+  border-color: color-mix(in srgb, currentColor 32%, transparent);
+  transform: translateY(-2px);
 }

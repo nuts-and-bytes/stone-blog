@@ -20,6 +20,18 @@ body::selection {
 .highlight-hover {
   --at-apply: 'relative inline-block';
 }
+
+/* Focus-dim post lists (Claude editorial style) */
+@media (hover: hover) and (pointer: fine) {
+  .stone-post-list > li,
+  .stone-related-list > li {
+    transition: opacity 0.22s ease;
+  }
+  .stone-post-list:has(> li:hover) > li:not(:hover),
+  .stone-related-list:has(> li:hover) > li:not(:hover) {
+    opacity: 0.4;
+  }
+}
 .highlight-static::after,
 .highlight-hover::after {
   --at-apply: 'absolute left-0 z--1 h-0.5em w-full bg-highlight';

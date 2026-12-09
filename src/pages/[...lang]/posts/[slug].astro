@@ -4,12 +4,15 @@ import type { Language } from '@/i18n/config'
 import { render } from 'astro:content'
 import Comment from '@/components/Comment/Index.astro'
 import PostDate from '@/components/PostDate.astro'
+import RelatedPosts from '@/components/RelatedPosts.astro'
 import TagList from '@/components/TagList.astro'
+import ArticleRail from '@/components/Widgets/ArticleRail.astro'
 import BackButton from '@/components/Widgets/BackButton.astro'
-import TOC from '@/components/Widgets/TOC.astro'
-import { allLocales, defaultLocale } from '@/config'
+import { allLocales, defaultLocale, themeConfig } from '@/config'
 import { resolveLocalizedEntry } from '@/i18n/fallback'
 import { getLangFromLocale, getLangRouteParam } from '@/i18n/lang'
+import { getPostPath } from '@/i18n/path'
+import { ui } from '@/i18n/ui'
 import Layout from '@/layouts/Layout.astro'
 import { getPostGroups, getPostSlug } from '@/utils/content'
 import { getPostDescription } from '@/utils/description'
@@ -18,7 +21,8 @@ export async function getStaticPaths() {
   const groups = await getPostGroups()
   return allLocales.flatMap(lang => groups.map((group) => {
     const resolution = resolveLocalizedEntry(group.byLang, lang, defaultLocale)
-    if (!resolution.entry) return null
+    if (!resolution.entry)
+return null
     return {
       params: { lang: getLangRouteParam(lang), slug: group.slug },
       props: {
@@ -38,9 +42,30 @@ interface Props {
 
 const { post, supportedLangs, isFallback } = Astro.props as Props
 const currentLang = getLangFromLocale(Astro.currentLocale)
+const currentUI = ui[currentLang as keyof typeof ui] ?? ui.zh
 const slug = getPostSlug(post)
 const description = getPostDescription(post, 'meta')
 const { Content, headings, remarkPluginFrontmatter } = await render(post)
+
+const canonicalPostUrl = new URL(getPostPath(slug, currentLang), themeConfig.site.url).toString()
+const publishedStr = post.data.published.toISOString().slice(0, 10)
+const rawMarkdown = [
+  `# ${post.data.title}`,
+  '',
+  `> URL: ${canonicalPostUrl}`,
+  `> Published: ${publishedStr}`,
+  '',
+  post.body?.trim() ?? '',
+].join('\n')
+const safeRawMarkdownJson = JSON.stringify(rawMarkdown).replace(/</g, '\\u003c')
+
+const mobileHeadings = post.data.toc
+  ? headings.filter(h => h.depth >= 1 && h.depth <= 4)
+  : []
+const mobileMinDepth = mobileHeadings.reduce((min, h) => Math.min(min, h.depth), 7)
+
+const copyMdShort = currentLang === 'en' ? 'Copy MD' : currentLang === 'ja' ? 'MDコピー' : '复制 Markdown'
+const backToTopTitle = currentLang === 'en' ? 'Back to top' : currentLang === 'ja' ? '先頭へ戻る' : '静水流深 · 回到顶部'
 ---
 
 <Layout
@@ -57,6 +82,15 @@ const { Content, headings, remarkPluginFrontmatter } = await render(post)
     tags: post.data.tags,
   }}
 >
+  <ArticleRail
+    slot="rail"
+    title={post.data.title}
+    headings={headings}
+    minutes={remarkPluginFrontmatter.minutes}
+    lang={currentLang}
+    showToc={Boolean(post.data.toc)}
+  />
+
   <article
     class="heti stone-article"
     data-content-fallback={isFallback ? defaultLocale : undefined}
@@ -76,30 +110,92 @@ const { Content, headings, remarkPluginFrontmatter } = await render(post)
 
     <div
       id="post-date"
-      class="mb-17.2 block c-primary font-time"
+      class="mb-17.2 flex flex-wrap items-center justify-between gap-3 c-primary font-time"
       transition:name={`time-${slug}${currentLang ? `-${currentLang}` : ''}`}
       data-disable-theme-toggle-transition
     >
-      <PostDate
-        date={post.data.published}
-        updatedDate={post.data.updated}
-        minutes={remarkPluginFrontmatter.minutes}
-      />
+      <div class="inline-flex flex-wrap items-center gap-2.5">
+        <PostDate
+          date={post.data.published}
+          updatedDate={post.data.updated}
+          minutes={remarkPluginFrontmatter.minutes}
+        />
+      </div>
+      <button
+        type="button"
+        class="stone-mobile-md-btn no-heti lg:hidden"
+        data-rail-action="copy-markdown"
+      >
+        <span class="stone-rail-action-label">{copyMdShort}</span>
+      </button>
     </div>
 
-    {post.data.toc && <TOC headings={headings} />}
+    {mobileHeadings.length > 0 && (
+      <details class="stone-mobile-toc no-heti lg:hidden">
+        <summary class="stone-mobile-toc-summary">
+          <span>{currentUI.toc}</span>
+          <span class="stone-mobile-toc-count">{mobileHeadings.length}</span>
+        </summary>
+        <nav aria-label="Mobile Table of Contents" class="stone-mobile-toc-nav">
+          <ul class="no-heti m-0 list-none p-0">
+            {mobileHeadings.map(heading => (
+              <li
+                class="m-0 list-none p-0"
+                style={`padding-left: ${Math.max(0, heading.depth - mobileMinDepth) * 0.9}rem`}
+              >
+                <a href={`#${heading.slug}`} class="stone-mobile-toc-link no-heti">
+                  <span class="stone-mobile-toc-glyph" aria-hidden="true">└</span>
+                  <span>{heading.text}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </details>
+    )}
 
     <div id="post-content">
       <Content />
       <div id="post-copyright" />
+
+      {/* Quiet pebble end-of-article colophon mark (click to glide back to top) */}
+      <div class="stone-end-mark no-heti" aria-label={backToTopTitle}>
+        <span class="stone-end-dots" aria-hidden="true">· · · · ·</span>
+        <button
+          type="button"
+          class="stone-end-pebble"
+          data-rail-action="scroll-top"
+          title={backToTopTitle}
+          aria-label={backToTopTitle}
+        >
+          <svg viewBox="0 0 108 108" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="M17 76C9 68 12 54 21 40C31 24 44 12 58 12C72 12 85 23 89 35C91 41 89 44 83 47L23 74Z" />
+            <path d="M23 76L87 53C91 51 93 54 94 60C100 85 83 94 56 94C35 94 23 88 17 80Z" />
+          </svg>
+        </button>
+        <span class="stone-end-dots" aria-hidden="true">· · · · ·</span>
+      </div>
+
       {post.data.tags?.length > 0 && (
-        <div class="mt-12.6 uno-decorative-line" />
-        <TagList
-          tags={post.data.tags}
-          lang={currentLang}
-        />
+        <div class="mt-6">
+          <TagList
+            tags={post.data.tags}
+            lang={currentLang}
+            variant="inline"
+          />
+        </div>
       )}
+
+      <RelatedPosts
+        currentSlug={slug}
+        currentTags={post.data.tags}
+        currentCategories={post.data.categories}
+        lang={currentLang}
+      />
+
       <Comment />
     </div>
+
+    <script id="stone-raw-markdown" type="application/json" is:inline set:html={safeRawMarkdownJson} />
   </article>
 </Layout>

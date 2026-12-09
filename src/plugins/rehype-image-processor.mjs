@@ -1,33 +1,77 @@
 import { visit } from 'unist-util-visit'
 
-function createFigure(imgNode, isInGallery = false) {
+function isLineartIllustration(imgNode) {
+  const src = String(imgNode.properties?.src ?? '')
+  return /\/images\/illustrations\//i.test(src)
+}
+
+function createFigure(imgNode, isInGallery = false, figNumber = null) {
   const altText = imgNode.properties?.alt
   const shouldSkipCaption = !altText || altText.startsWith('_')
+  const lineart = isLineartIllustration(imgNode)
+
+  if (lineart) {
+    imgNode.properties = {
+      ...(imgNode.properties || {}),
+      'data-illustration': 'lineart',
+    }
+  }
+
   if (shouldSkipCaption && !isInGallery) {
     return imgNode
   }
 
-  const children = [imgNode]
+  const children = [
+    {
+      type: 'element',
+      tagName: 'div',
+      properties: { className: ['stone-figure-media'] },
+      children: [imgNode],
+    },
+  ]
 
   if (!shouldSkipCaption) {
+    const captionChildren = !isInGallery && figNumber !== null
+      ? [
+          {
+            type: 'element',
+            tagName: 'span',
+            properties: { className: ['stone-fig-num'] },
+            children: [{ type: 'text', value: `FIG ${String(figNumber).padStart(2, '0')}` }],
+          },
+          {
+            type: 'element',
+            tagName: 'span',
+            properties: { className: ['stone-fig-text'] },
+            children: [{ type: 'text', value: altText }],
+          },
+        ]
+      : [{ type: 'text', value: altText }]
+
     children.push({
       type: 'element',
       tagName: 'figcaption',
       properties: {},
-      children: [{ type: 'text', value: altText }],
+      children: captionChildren,
     })
   }
+
+  const classNames = isInGallery
+    ? ['gallery-item']
+    : ['stone-figure', ...(lineart ? ['stone-figure-lineart'] : [])]
 
   return {
     type: 'element',
     tagName: 'figure',
-    properties: isInGallery ? { className: ['gallery-item'] } : {},
+    properties: { className: classNames },
     children,
   }
 }
 
 export function rehypeImageProcessor() {
   return (tree) => {
+    let figCounter = 0
+
     visit(tree, 'element', (node, index, parent) => {
       // Skip non-paragraph elements, empty paragraphs, and orphaned nodes
       if (node.tagName !== 'p' || !node.children || node.children.length === 0 || !parent) {
@@ -60,7 +104,10 @@ export function rehypeImageProcessor() {
 
       // Single image: convert to figure in non-gallery containers
       if (imgNodes.length === 1) {
-        const figure = createFigure(imgNodes[0], false)
+        const altText = imgNodes[0].properties?.alt
+        const hasCaption = Boolean(altText && !altText.startsWith('_'))
+        const nextNum = hasCaption ? ++figCounter : null
+        const figure = createFigure(imgNodes[0], false, nextNum)
         if (figure !== imgNodes[0]) {
           // Only replace if conversion happened
           node.tagName = 'figure'

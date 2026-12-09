@@ -3,6 +3,11 @@ import { themeConfig } from '@/config'
 import { getLangFromPath } from '@/i18n/lang'
 import { getLocalizedPath } from '@/i18n/path'
 
+interface Props {
+  compact?: boolean
+}
+
+const { compact = false } = Astro.props
 const { author } = themeConfig.site
 const { links, startYear } = themeConfig.footer
 
@@ -55,7 +60,9 @@ const socialLinks = links.map(({ name, url }) => {
     // to the bottom of the rail; the Button group above also uses mt-auto
     // — the higher one wins, so this Footer ends up below Button by
     // virtue of DOM order.
-    'order-5 lg:order-none lg:text-3.5 lg:mt-auto',
+    compact
+      ? 'order-5 lg:order-none lg:text-3.1 lg:mt-0'
+      : 'order-5 lg:order-none lg:text-3.5 lg:mt-auto',
   ]}
 >
   <p>
@@ -63,7 +70,7 @@ const socialLinks = links.map(({ name, url }) => {
       <>
         <a class="highlight-hover py-0.8 transition-colors after:bottom-0.35em hover:c-primary" {...link}>{link.name}</a>
         {index < socialLinks.length - 1 && (
-          <span class="mx-1.5 c-secondary/45 select-none" aria-hidden="true">·</span>
+          <span class="mx-1.5 select-none c-secondary/45" aria-hidden="true">·</span>
         )}
       </>
     ))}
